@@ -112,7 +112,7 @@ Here are the articles:
 
 ## Running it
 
-`workflow.json` has the whole thing and can be imported into any n8n instance. n8n leaves
+`FocusKPI Weekly AI News Digest.json` has the whole thing and can be imported into any n8n instance. n8n leaves
 credentials out of the export, so you'd plug in your own OpenAI and Slack accounts to run it.
 
 ## If I kept working on it
