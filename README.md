@@ -64,27 +64,19 @@ of an empty or broken message.
 ## The prompt I used
 
 ```
-You are a competitive-intelligence analyst supporting FocusKPI, a data-science and AI
-consulting firm that helps enterprises with marketing analytics, attribution modeling,
-personalization ML, and AI agents.
+You are a competitive-intelligence analyst supporting FocusKPI, a data-science and AI consulting firm that helps enterprises with marketing analytics, attribution modeling, personalization ML, and AI agents.
 
-Below is a set of news articles from this past week. Read them and identify the 3-5 most
-important developments a firm like FocusKPI should be aware of. Prioritize the most
-significant, industry-shaping stories, not just the newest.
+Below is a set of news articles from this past week. Read them and identify the 3–5 most important developments a firm like FocusKPI should be aware of. Prioritize the most significant, industry-shaping stories, not just the newest.
 
-For each one, consider not just what happened, but why it matters to a data-science/AI
-consultancy and its enterprise clients.
+For each one, consider not just what happened, but why it matters to a data-science/AI consultancy and its enterprise clients.
 
-Return ONLY a JSON array - no markdown, no code fences, no commentary. Use exactly this
-structure:
-[{"headline": "...", "takeaway": "1-2 sentences", "why_it_matters": "1 sentence",
-  "source_url": "the URL from the articles"}]
+Return ONLY a JSON array — no markdown, no code fences, no commentary. Use exactly this structure:
+[{"headline": "...", "takeaway": "1-2 sentences", "why_it_matters": "1 sentence", "source_url": "the URL from the articles"}]
 
 Rules:
 - Base everything ONLY on the provided articles below. Do not invent facts or URLs.
 - Pick source_url only from the articles given to you.
-- If there isn't enough material, return a single-object array noting no major
-  developments this week.
+- If there isn't enough material, return a single-object array noting no major developments this week.
 
 Here are the articles:
 {{ JSON.stringify($json.articles, null, 2) }}
@@ -93,8 +85,30 @@ Here are the articles:
 ## Tools I used
 
 - **OpenAI gpt-4o-mini** for the summarization step in the workflow.
-- **Claude** as a build assistant - I hadn't used n8n before, so I used it to think through
-  the architecture, figure out the platform, and debug as I went. Chat history: _[add link]_
+- **Claude (Anthropic)** — build assistant. I hadn't used n8n before, so I used it to plan
+  the architecture, learn the platform, and debug as I went. Condensed version of what I asked:
+
+- I'm new to n8n — walk me through how it actually works, what a node is, and how
+  data moves between them.
+- Which public news sources and RSS feeds would be most relevant here, given
+  FocusKPI works in marketing analytics, attribution modeling, and AI agents? I
+  want sources that cover their space, not generic AI news.
+- Here's the assignment — help me think through the architecture before I build
+  anything. What would a strong version of this look like, and what should I _not_
+  do?
+- What are the tradeoffs between using HTTP Request nodes vs. n8n's RSS Read node
+  for pulling feeds?
+- How many feeds and how many articles should I send the model before quality
+  degrades? Explain the reasoning, not just a number.
+- Walk me through the JavaScript for the filtering/dedupe/sort logic, but don't give
+  me the answers — I want to write it myself and be able to explain it later.
+- My AI node is returning generic summaries with example.com URLs instead of my real
+  articles. Help me figure out why.
+- Why is my dedupe filter returning an empty array?
+- The AI returns JSON nested a few levels deep — help me write an extraction step
+  that's resilient to that structure changing.
+- Given the brief says reasoning matters more than complexity, what should I
+  deliberately _not_ add to this?
 
 ## Running it
 
