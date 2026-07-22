@@ -1,0 +1,258 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://venturebeat.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [128, -160],
+      "id": "bfaf37bb-5274-45aa-981f-8ad7ca5e3a4a",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 0],
+      "id": "2a05080e-efcf-4bbb-8344-384d924dd7b4",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://www.marktechpost.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [272, -64],
+      "id": "67f6d0e7-833d-4b7e-9a03-919d60458604",
+      "name": "RSS Read3"
+    },
+    {
+      "parameters": {
+        "url": "https://martech.org/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [304, 80],
+      "id": "cad9c358-9aa7-4c88-907f-d7292ac33e7b",
+      "name": "RSS Read2"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [640, -48],
+      "id": "0b5f04b5-041d-4a96-b73f-73c5cf935b3b",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// read the articles\nconst articles = $input.all().map(item => item.json);\n\n// normalize data (done for you — RSS Read field names)\nconst normalized = articles.map(a => ({\n  title:   a.title,\n  url:     a.link,\n  date:    a.pubDate,   \n  snippet: a.contentSnippet,\n}));\n\n//filter out last 7 days  \nconst cutoff = Date.now()  - (7*24*60 *60*1000);\n\n// Build a cutoff = now minus 7 days, keep items newer than it.\nlet recent = normalized.filter(\n  a=> new Date(a.date).getTime()>cutoff\n);\n\n//dedupe by url \n// Track seen urls in a Set, keep first occurrence of each.\nconst urls = new Set();\nlet deduped = recent.filter(\n  a => { \n    if (urls.has(a.url)){\n    return false;\n  }else{ \n    urls.add(a.url);\n      return true\n  }});\n\n//sort newest-first and cap at 20\n// Sort by date descending, then slice.\nlet top = deduped\n  .sort(\n  (a,b) => new Date(b.date) - new Date(a.date) ).slice(0,20);\n\n// truncate to 700 chars \n// Map over top, cut each snippet.\nconst cleaned = top.map(a => {\n  return {\n    ...a,\n    snippet: (a.snippet || \"\").slice(0, 700),\n  };\n});\nreturn [{ json: { articles: cleaned } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [912, -64],
+      "id": "a22a829d-7622-498f-9a18-478efb807f0d",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a competitive-intelligence analyst supporting FocusKPI, a data-science and AI consulting firm that helps enterprises with marketing analytics, attribution modeling, personalization ML, and AI agents.\n\nBelow is a set of news articles from this past week. Read them and identify the 3–5 most important developments a firm like FocusKPI should be aware of. Prioritize the most significant, industry-shaping stories, not just the newest.\n\nFor each one, consider not just what happened, but why it matters to a data-science/AI consultancy and its enterprise clients.\n\nReturn ONLY a JSON array — no markdown, no code fences, no commentary. Use exactly this structure:\n[{\"headline\": \"...\", \"takeaway\": \"1-2 sentences\", \"why_it_matters\": \"1 sentence\", \"source_url\": \"the URL from the articles\"}]\n\nRules:\n- Base everything ONLY on the provided articles below. Do not invent facts or URLs.\n- Pick source_url only from the articles given to you.\n- If there isn't enough material, return a single-object array noting no major developments this week.\n\nHere are the articles:\n{{ JSON.stringify($json.articles, null, 2) }}"
+            }
+          ]
+        },
+        "simplify": "={{ true }}",
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [1120, -64],
+      "id": "4f9f8ee7-dc67-4096-b20c-5de790653490",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "TelmrwdjIbGYlJta",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0BJQH9R2BE",
+          "mode": "list",
+          "cachedResultName": "news-digest"
+        },
+        "text": "={{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [1616, -64],
+      "id": "a906a866-89a1-44e8-93a2-9fba547453fc",
+      "name": "Send a message",
+      "webhookId": "e41f9405-294a-4a9d-9ef9-7fd8f784c979",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "bNsDOyfuncUbggHO",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// GET the AI's text output, resilient to nesting differences \nconst item = $input.first().json;\n\n// The JSON string can sit in different spots depending on the node/version.\n// Check the most common locations in order, use the first one that exists.\nconst aiText =\n  item.output?.[0]?.content?.[0]?.text ??  // OpenAI \"Responses\"-style (your case)\n  item.message?.content ??                 // Chat-completion style\n  item.content ??                          // flattened\n  item.text ??                             // simplest\n  \"\";\n\n// CLEAN + PARSE\nconst cleaned = aiText.replace(/```json|```/g, \"\").trim();\n\nlet takeaways = [];\ntry {\n  takeaways = JSON.parse(cleaned);\n} catch (e) {\n  takeaways = [];  // bad JSON → empty, handled below\n}\n\n// BUILD a text digest\nconst dateStr = new Date()\n  .toLocaleDateString(\"en-US\", {\n  month: \"long\",\n  day: \"numeric\",\n  year: \"numeric\",\n});\n\nlet digest = `*Weekly AI & Marketing Intelligence Digest*\\n_Week of ${dateStr}_\\n\\n`;\n\nif (takeaways.length === 0) {\n  digest += \"_No major developments to report this week._\";\n} else {\n  takeaways.forEach((t, i) => {\n    digest += `*${i + 1}. ${t.headline}*\\n`;\n    digest += `${t.takeaway}\\n`;\n    digest += `_Why it matters:_ ${t.why_it_matters}\\n`;\n    digest += `<${t.source_url}|Read more →>\\n\\n`;\n  });\n}\n\nreturn [{ json: { digest } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1424, 32],
+      "id": "5955166e-f379-4fa7-8763-3156a0ddc8ea",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read3": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Read2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b2c0d317-036a-4ab6-93d9-89018c20a5fd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ee8a03f35c341a71b72aefec1eaa55f99ecc6f386929d6af5faaa2f4757a170f"
+  },
+  "nodeGroups": [],
+  "id": "9IwnNfrHR0zZxhW6",
+  "tags": []
+}
